@@ -2,6 +2,12 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+// Kontrola, zda canvas existuje a má kontext
+if (!canvas || !ctx) {
+    console.error('Canvas nebo context není dostupný');
+    throw new Error('Canvas initialization failed');
+}
+
 // Zvukové efekty
 const catSound = new Audio('cat.mp3');
 catSound.volume = 0.7;
@@ -51,7 +57,8 @@ const tractor = {
     height: 200, // Aktuální výška (bude přepočítána)
     speed: 5,
     wheelRotation: 0,
-    wheelSpeed: 0.1
+    wheelSpeed: 0.1,
+    implementOffset: 0 // Offset pro animaci zemědělského nástroje
 };
 
 // Překážky a bonusy
@@ -63,7 +70,6 @@ let dinoObjects = []; // Dino objekty
 
 // Stav transformace traktoru
 let tractorTransformed = false;
-let transformationEndTime = 0;
 
 // Proměnné pro počasí
 let weatherState = 'clear'; // 'clear', 'rain', 'rainbow', 'night'
@@ -77,7 +83,12 @@ let maxCatsAllowed = 1; // Začíná s 1 kočkou
 let lastDifficultyIncrease = 0;
 
 // Skóre systém
-let highestScore = parseInt(localStorage.getItem('tractorHighScore') || '0');
+let highestScore = 0;
+try {
+    highestScore = parseInt(localStorage.getItem('tractorHighScore') || '0');
+} catch (e) {
+    console.warn('LocalStorage není dostupný:', e);
+}
 
 // Ovládání
 let leftPressed = false;
@@ -195,17 +206,21 @@ function init() {
     const rightBtn = document.getElementById('rightBtn');
     
     // Touch a mouse eventy pro virtuální tlačítka
-    leftBtn.addEventListener('mousedown', () => leftPressed = true);
-    leftBtn.addEventListener('mouseup', () => leftPressed = false);
-    leftBtn.addEventListener('mouseleave', () => leftPressed = false);
-    leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); leftPressed = true; });
-    leftBtn.addEventListener('touchend', (e) => { e.preventDefault(); leftPressed = false; });
+    if (leftBtn) {
+        leftBtn.addEventListener('mousedown', () => leftPressed = true);
+        leftBtn.addEventListener('mouseup', () => leftPressed = false);
+        leftBtn.addEventListener('mouseleave', () => leftPressed = false);
+        leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); leftPressed = true; });
+        leftBtn.addEventListener('touchend', (e) => { e.preventDefault(); leftPressed = false; });
+    }
     
-    rightBtn.addEventListener('mousedown', () => rightPressed = true);
-    rightBtn.addEventListener('mouseup', () => rightPressed = false);
-    rightBtn.addEventListener('mouseleave', () => rightPressed = false);
-    rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); rightPressed = true; });
-    rightBtn.addEventListener('touchend', (e) => { e.preventDefault(); rightPressed = false; });
+    if (rightBtn) {
+        rightBtn.addEventListener('mousedown', () => rightPressed = true);
+        rightBtn.addEventListener('mouseup', () => rightPressed = false);
+        rightBtn.addEventListener('mouseleave', () => rightPressed = false);
+        rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); rightPressed = true; });
+        rightBtn.addEventListener('touchend', (e) => { e.preventDefault(); rightPressed = false; });
+    }
     
     // Klávesnice pro desktop
     document.addEventListener('keydown', (e) => {
@@ -225,8 +240,6 @@ function init() {
             rightPressed = false;
         }
     });
-    
-    drawStartScreen();
 }
 
 // Reset herních hodnot
@@ -387,7 +400,7 @@ function update() {
             // Přehrání zvuku kočky při kolizi
             if (obstacles[i].obstacleType === 'cat') {
                 catSound.currentTime = 0; // Restart zvuku
-                catSound.play().catch(e => console.log('Zvuk se nepodařilo přehrát:', e));
+                catSound.play().catch(e => console.error('Chyba při přehrávání zvuku kočky:', e));
                 
                 if (tractorTransformed) {
                     // Ukončení dino režimu při kolizi s kočkou
@@ -430,7 +443,7 @@ function update() {
         if (checkCollision(tractor, bonuses[i])) {
             // Přehrání zvuku grab.mp3 při sebrání balíku
             grabSound.currentTime = 0;
-            grabSound.play().catch(e => console.log('Grab zvuk se nepodařilo přehrát:', e));
+            grabSound.play().catch(e => console.error('Chyba při přehrávání zvuku grab:', e));
             
             // Přidání balíku za traktor s menšími náhodnými offsety
             const newBale = {
@@ -469,7 +482,7 @@ function update() {
         if (checkCollision(tractor, dinoObjects[i])) {
             // Přehrání zvuku dino.mp3 při transformaci
             dinoSound.currentTime = 0;
-            dinoSound.play().catch(e => console.log('Dino zvuk se nepodařilo přehrát:', e));
+            dinoSound.play().catch(e => console.error('Chyba při přehrávání zvuku dino:', e));
             
             // Aktivace transformace - bez časového omezení
             tractorTransformed = true;
@@ -1222,7 +1235,11 @@ function drawBaleCounter() {
     // Aktualizace nejvyššího skóre
     if (baleCount > highestScore) {
         highestScore = baleCount;
-        localStorage.setItem('tractorHighScore', highestScore.toString());
+        try {
+            localStorage.setItem('tractorHighScore', highestScore.toString());
+        } catch (e) {
+            console.warn('Nelze uložit skóre do localStorage:', e);
+        }
     }
     
     const currentText = `Balíky: ${baleCount}`;
