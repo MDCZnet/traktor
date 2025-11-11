@@ -70,7 +70,6 @@ let dinoObjects = []; // Dino objekty
 
 // Stav transformace traktoru
 let tractorTransformed = false;
-let transformationEndTime = 0;
 
 // Proměnné pro počasí
 let weatherState = 'clear'; // 'clear', 'rain', 'rainbow', 'night'
@@ -241,8 +240,6 @@ function init() {
             rightPressed = false;
         }
     });
-    
-    drawStartScreen();
 }
 
 // Reset herních hodnot
